@@ -1,114 +1,45 @@
-import React from 'react';
-import { Twitter, Facebook, Instagram, Youtube, MessageCircle, Radio } from 'lucide-react';
-
-interface FloatingIconProps {
-  delay: number;
-  x: number;
-  y: number;
-  icon: 'twitter' | 'facebook' | 'instagram' | 'youtube' | 'message' | 'radio';
-  isMyth?: boolean;
-}
-
-const FloatingIcon: React.FC<FloatingIconProps> = ({ delay, x, y, icon, isMyth = false }) => {
-  const icons = {
-    twitter: Twitter,
-    facebook: Facebook,
-    instagram: Instagram,
-    youtube: Youtube,
-    message: MessageCircle,
-    radio: Radio,
-  };
-  
-  const Icon = icons[icon];
-  
-  return (
-    <div 
-      className={`absolute animate-storm-drift opacity-60 ${isMyth ? 'text-neon-red' : 'text-muted-foreground'}`}
-      style={{ 
-        left: `${x}%`, 
-        top: `${y}%`,
-        animationDelay: `${delay}s`,
-      }}
-    >
-      <Icon size={24} className={isMyth ? 'drop-shadow-[0_0_8px_hsl(348,100%,61%,0.6)]' : ''} />
-    </div>
-  );
-};
-
-interface InformationStormProps {
-  progress: number;
-  surveyData: {
-    socialMediaReliance: number;
-  };
-}
+import { Facebook, Instagram, MessageCircle, Radio, Twitter, Youtube } from 'lucide-react';
 
 const headlines = [
-  { text: "MIGRANTS TAKING JOBS", isMyth: true },
-  { text: "BORDER CRISIS WORSENS", isMyth: true },
-  { text: "ECONOMIC BURDEN?", isMyth: true },
-  { text: "CRIME RATES LINKED TO...", isMyth: true },
-  { text: "EXPERTS DISAGREE", isMyth: false },
-  { text: "NEW STUDY REVEALS...", isMyth: false },
+  { text: 'MIGRANTS TAKING JOBS', icon: Twitter, isMyth: true },
+  { text: 'EXPERTS DISAGREE', icon: Radio, isMyth: false },
+  { text: 'BORDER CRISIS WORSENS', icon: Youtube, isMyth: true },
+  { text: 'CRIME RATES LINKED TO…', icon: Facebook, isMyth: true },
+  { text: 'NEW STUDY REVEALS…', icon: Instagram, isMyth: false },
+  { text: 'ECONOMIC BURDEN?', icon: MessageCircle, isMyth: true },
 ];
 
-const InformationStorm: React.FC<InformationStormProps> = ({ progress, surveyData }) => {
-  // Keep background elements visible - red text should always be visible in background
-  const stormOpacity = Math.max(0.6, 1 - progress * 0.2);
-  
+function Headlines({ start }: { start: number }) {
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      {/* Storm Background Gradient */}
-      <div 
-        className="absolute inset-0 bg-gradient-to-b from-background via-purple-950/20 to-background"
-        style={{ opacity: stormOpacity }}
-      />
-      
-      {/* Floating Social Media Icons */}
-      <div style={{ opacity: stormOpacity }} className="transition-opacity duration-500">
-        <FloatingIcon delay={0} x={10} y={20} icon="twitter" />
-        <FloatingIcon delay={0.5} x={25} y={40} icon="facebook" isMyth />
-        <FloatingIcon delay={1} x={40} y={15} icon="instagram" />
-        <FloatingIcon delay={1.5} x={55} y={50} icon="youtube" isMyth />
-        <FloatingIcon delay={2} x={70} y={25} icon="message" />
-        <FloatingIcon delay={2.5} x={85} y={45} icon="radio" isMyth />
-        <FloatingIcon delay={0.3} x={15} y={60} icon="youtube" />
-        <FloatingIcon delay={0.8} x={35} y={70} icon="twitter" isMyth />
-        <FloatingIcon delay={1.3} x={60} y={65} icon="facebook" />
-        <FloatingIcon delay={1.8} x={80} y={35} icon="instagram" isMyth />
-      </div>
-      
-      {/* Floating Headlines */}
-      <div style={{ opacity: stormOpacity }} className="transition-opacity duration-500">
-        {headlines.map((headline, index) => (
-          <div
-            key={index}
-            className={`absolute font-mono text-xs px-3 py-1 rounded border animate-float ${
-              headline.isMyth 
-                ? 'bg-destructive/10 border-destructive/30 text-destructive' 
-                : 'bg-secondary/50 border-border text-muted-foreground'
-            }`}
-            style={{
-              left: `${10 + (index * 15) % 70}%`,
-              top: `${15 + (index * 20) % 60}%`,
-              animationDelay: `${index * 0.7}s`,
-              transform: `rotate(${(index % 2 === 0 ? 1 : -1) * (index * 3)}deg)`,
-            }}
-          >
-            {headline.text}
-          </div>
-        ))}
-      </div>
-      
-      {/* Level Label */}
-      <div className="absolute bottom-4 md:bottom-8 left-4 md:left-8 z-20 max-w-[calc(100%-2rem)] md:max-w-md">
-        <p className="font-mono text-xs text-muted-foreground mb-1">LEVEL 01</p>
-        <h2 className="font-display text-lg md:text-2xl text-foreground text-glow-blue">THE INFORMATION STORM</h2>
-        <p className="text-xs md:text-sm text-muted-foreground mt-1 md:mt-2">
-          Navigate through the chaos of misinformation
-        </p>
-      </div>
+    <div className="headlines" aria-hidden="true">
+      {headlines.slice(start, start + 3).map(({ text, icon: Icon, isMyth }, index) => (
+        <div
+          key={text}
+          className={`headline flex items-center gap-2 font-mono text-xs ${isMyth ? 'text-destructive' : 'text-muted-foreground'}`}
+          style={{ animationDelay: `-${index + start}s` }}
+        >
+          <Icon size={18} />
+          {isMyth && <strong>MYTH</strong>}
+          {text}
+        </div>
+      ))}
     </div>
   );
-};
+}
 
-export default InformationStorm;
+export default function InformationStorm() {
+  return (
+    <div className="flex min-h-full flex-col justify-evenly gap-7 px-4 py-6 text-center">
+      <Headlines start={0} />
+      <div>
+        <h1 className="mx-auto max-w-[16ch] font-display text-[clamp(1.65rem,6.6vw,5.75rem)] font-bold leading-tight text-glow-blue">
+          THE IMMIGRANT LENS
+        </h1>
+        <p className="mt-4 font-mono text-xs tracking-widest text-primary sm:text-base">
+          A FACT-FINDING JOURNEY
+        </p>
+      </div>
+      <Headlines start={3} />
+    </div>
+  );
+}

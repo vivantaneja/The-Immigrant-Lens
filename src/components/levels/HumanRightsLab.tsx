@@ -1,9 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle, XCircle } from 'lucide-react';
-
-interface HumanRightsLabProps {
-  progress: number;
-}
 
 const mythsAndFacts = [
   {
@@ -24,149 +20,85 @@ const mythsAndFacts = [
   },
 ];
 
-const HumanRightsLab: React.FC<HumanRightsLabProps> = ({ progress }) => {
+export default function HumanRightsLab() {
   const [activeMyth, setActiveMyth] = useState(0);
-  const [scanProgress, setScanProgress] = useState(0);
-  
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
   useEffect(() => {
-    if (progress > 0.3) {
-      const interval = setInterval(() => {
-        setScanProgress(prev => {
-          if (prev >= 100) {
-            setActiveMyth(am => (am + 1) % mythsAndFacts.length);
-            return 0;
-          }
-          return prev + 2;
-        });
-      }, 50);
-      
-      return () => clearInterval(interval);
-    }
-  }, [progress]);
-  
-  const isScanning = scanProgress > 0 && scanProgress < 100;
-  const showFact = scanProgress >= 100 || (scanProgress === 0 && progress > 0.5);
-  
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const stop = () => { if (preference.matches) setPlaying(false); };
+    preference.addEventListener('change', stop);
+    return () => preference.removeEventListener('change', stop);
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
+    // Keep each pair available to read. CSS handles the moving scan, not React.
+    const next = window.setTimeout(() => {
+      setActiveMyth(index => (index + 1) % mythsAndFacts.length);
+    }, 12000);
+    return () => window.clearTimeout(next);
+  }, [activeMyth, playing]);
+
+  const step = (direction: number) => {
+    setPlaying(false);
+    setActiveMyth(index => (index + direction + mythsAndFacts.length) % mythsAndFacts.length);
+  };
+
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      {/* Light/Clean Background for contrast */}
-      <div 
-        className="absolute inset-0 transition-all duration-1000"
-        style={{
-          background: `linear-gradient(180deg, 
-            hsl(210 40% 98% / ${progress * 0.95}) 0%, 
-            hsl(210 40% 96% / ${progress * 0.9}) 50%,
-            hsl(222 47% 6%) 100%
-          )`,
-        }}
-      />
-      
-      {/* Perspective Slider - Myth to Fact */}
-      <div 
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4 md:px-8 z-10"
-        style={{ 
-          opacity: progress > 0.3 ? 1 : 0,
-          transform: `translate(-50%, -50%) scale(${0.9 + Math.min(0.1, (progress - 0.3) * 0.5)})`,
-        }}
-      >
-        <div className="relative bg-card/95 backdrop-blur-sm rounded-xl overflow-hidden border border-border">
-          {/* Header */}
-          <div className="flex items-center justify-between p-2 md:p-4 border-b border-border">
-            <div className="flex items-center gap-1 md:gap-2">
-              <XCircle size={14} className="md:w-[18px] md:h-[18px] text-destructive" />
-              <span className="font-mono text-[10px] md:text-xs text-destructive">MYTH</span>
-            </div>
-            <span className="font-mono text-[10px] md:text-xs text-muted-foreground">
-              PERSPECTIVE SCANNER
-            </span>
-            <div className="flex items-center gap-1 md:gap-2">
-              <span className="font-mono text-[10px] md:text-xs text-primary">FACT</span>
-              <CheckCircle size={14} className="md:w-[18px] md:h-[18px] text-primary" />
-            </div>
-          </div>
-          
-          {/* Content Area */}
-          <div className="relative p-4 md:p-8 min-h-[150px] md:min-h-[200px]">
-            {/* Myth Layer */}
-            <div 
-              className="absolute inset-4 md:inset-8 flex items-center justify-center transition-opacity duration-300"
-              style={{ opacity: showFact ? 0 : 1 }}
-            >
-              <div className="text-center px-2">
-                <p className="text-lg md:text-2xl font-display text-destructive text-glow-red">
-                  "{mythsAndFacts[activeMyth].myth}"
-                </p>
-                <p className="text-[10px] md:text-xs text-muted-foreground mt-2 md:mt-4 font-mono">COMMON MISCONCEPTION</p>
-              </div>
-            </div>
-            
-            {/* Scan Line Effect */}
-            {isScanning && (
-              <div 
-                className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden"
-              >
-                <div 
-                  className="absolute top-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent"
-                  style={{ 
-                    top: `${scanProgress}%`,
-                    boxShadow: '0 0 20px hsl(190 100% 50% / 0.8), 0 0 40px hsl(190 100% 50% / 0.4)',
-                  }}
-                />
-                {/* Scan glow area */}
-                <div 
-                  className="absolute top-0 left-0 w-full bg-primary/10"
-                  style={{ height: `${scanProgress}%` }}
-                />
-              </div>
-            )}
-            
-            {/* Fact Layer */}
-            <div 
-              className="absolute inset-4 md:inset-8 flex items-center justify-center transition-opacity duration-500"
-              style={{ opacity: showFact ? 1 : 0 }}
-            >
-              <div className="text-center px-2">
-                <p className="text-lg md:text-2xl font-display text-primary text-glow-blue">
-                  "{mythsAndFacts[activeMyth].fact}"
-                </p>
-                <p className="text-[10px] md:text-xs text-primary mt-2 md:mt-4 font-mono flex items-center justify-center gap-2">
-                  <CheckCircle size={12} className="md:w-[14px] md:h-[14px]" />
-                  VERIFIED FACT
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          {/* Progress Bar */}
-          <div className="p-2 md:p-4 border-t border-border">
-            <div className="h-1 bg-secondary rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-gradient-to-r from-destructive via-neon-purple to-primary transition-all duration-100"
-                style={{ width: `${scanProgress}%` }}
-              />
-            </div>
-            <div className="flex justify-between mt-1 md:mt-2">
-              <span className="text-[10px] md:text-xs text-muted-foreground font-mono">
-                {scanProgress < 100 ? 'SCANNING...' : 'VERIFIED'}
-              </span>
-              <span className="text-[10px] md:text-xs text-muted-foreground font-mono">
-                {activeMyth + 1}/{mythsAndFacts.length}
-              </span>
-            </div>
-          </div>
+    <div className="flex min-h-full items-center px-4 py-2 sm:py-6">
+      <section className="mx-auto w-full max-w-2xl rounded-xl bg-card px-6 py-4 sm:px-10 sm:py-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <h3 className="font-mono text-xs text-muted-foreground">
+            PERSPECTIVE SCANNER
+            <span className="block">{activeMyth + 1} / {mythsAndFacts.length}</span>
+          </h3>
+          <button
+            className="rounded-md py-3 text-sm font-medium text-primary underline underline-offset-4"
+            onClick={() => setPlaying(prev => !prev)}
+          >
+            {playing ? 'Pause scan' : 'Play scan'}
+          </button>
         </div>
-      </div>
-      
-      {/* Level Label */}
-      <div className="absolute bottom-4 md:bottom-8 left-4 md:left-8 z-20 max-w-[calc(100%-2rem)] md:max-w-md">
-        <p className="font-mono text-xs text-muted-foreground mb-1">LEVEL 04</p>
-        <h2 className="font-display text-lg md:text-2xl text-foreground text-glow-blue">THE HUMAN RIGHTS LAB</h2>
-        <p className="text-xs md:text-sm text-muted-foreground mt-1 md:mt-2">
-          Transform myths into verified facts with the perspective scanner
-        </p>
-      </div>
+        {/* Reserve space for the longest pair so the controls do not jump. */}
+        <div className="my-4 grid" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+          {mythsAndFacts.map(({ myth, fact }, index) => (
+            <div
+              key={myth}
+              className={`scanner space-y-6 ${activeMyth === index ? 'is-active' : 'invisible'}`}
+              aria-hidden={activeMyth !== index}
+              data-playing={playing}
+            >
+              <div>
+                <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-destructive">
+                  <XCircle size={16} /> MYTH
+                </p>
+                <blockquote className="text-lg font-medium sm:text-xl">{myth}</blockquote>
+              </div>
+              <div>
+                <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
+                  <CheckCircle size={16} /> FACT
+                </p>
+                <blockquote className="text-lg font-medium sm:text-xl">{fact}</blockquote>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            className="rounded-md bg-secondary px-3 py-3 text-sm font-medium hover:bg-primary/20"
+            onClick={() => step(-1)}
+          >
+            Previous myth
+          </button>
+          <button
+            className="rounded-md bg-primary px-3 py-3 text-sm font-semibold text-primary-foreground hover:bg-neon-blue"
+            onClick={() => step(1)}
+          >
+            Next myth
+          </button>
+        </div>
+      </section>
     </div>
   );
-};
-
-export default HumanRightsLab;
+}
