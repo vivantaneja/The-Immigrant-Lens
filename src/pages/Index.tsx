@@ -36,7 +36,7 @@ const Index = () => {
 
   const counted = useRef(false);
   useEffect(() => {
-    if (counted.current) return;
+    if (import.meta.env.VITE_VISIT_COUNTER !== 'netlify' || counted.current) return;
     counted.current = true;
     // A missing counter is preferable to a local estimate of site-wide visits.
     fetch('/.netlify/functions/increment-visits', {

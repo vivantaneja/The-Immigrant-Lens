@@ -3,6 +3,9 @@
   publish = "dist"
   edge_functions = "netlify/edge-functions"
 
+[build.environment]
+  VITE_VISIT_COUNTER = "netlify"
+
 [[edge_functions]]
   path = "/.netlify/functions/increment-visits"
   function = "increment-visits"
