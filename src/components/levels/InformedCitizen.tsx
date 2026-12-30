@@ -1,15 +1,5 @@
 import { CheckCircle, Sparkles, FileText, Heart } from 'lucide-react';
 
-// Helper function to get ordinal suffix (1st, 2nd, 3rd, etc.)
-const getOrdinalSuffix = (n: number): string => {
-  const j = n % 10;
-  const k = n % 100;
-  if (j === 1 && k !== 11) return 'st';
-  if (j === 2 && k !== 12) return 'nd';
-  if (j === 3 && k !== 13) return 'rd';
-  return 'th';
-};
-
 interface InformedCitizenProps {
   surveyData: {
     socialMediaReliance: number;
@@ -48,7 +38,7 @@ export default function InformedCitizen({ surveyData, userVisitNumber }: Informe
         </div>
         {userVisitNumber > 0 && (
           <p className="mt-10 text-center text-sm text-muted-foreground">
-            You are the {userVisitNumber.toLocaleString()}{getOrdinalSuffix(userVisitNumber)} visitor! Share to reach more.
+            {userVisitNumber.toLocaleString()} {userVisitNumber === 1 ? 'visit' : 'visits'} to The Immigrant Lens
           </p>
         )}
       </div>

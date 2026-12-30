@@ -34,74 +34,30 @@ const Index = () => {
   const level = levels[currentLevel - 1];
   const progress = (currentLevel - 1) / (levels.length - 1);
 
-  // Increment once on load and show the result on the final level.
+  const counted = useRef(false);
   useEffect(() => {
-    const incrementVisit = async () => {
-      // Fallback to localStorage for local development
-      const incrementLocalVisit = () => {
-        try {
-          const stored = localStorage.getItem('visitCount');
-          const currentCount = stored ? parseInt(stored, 10) : 0;
-          if (isNaN(currentCount)) {
-            localStorage.setItem('visitCount', '0');
-            setUserVisitNumber(0);
-            return;
-          }
-          const newCount = currentCount + 1;
-          localStorage.setItem('visitCount', newCount.toString());
-          console.log('Visit count (localStorage):', currentCount, '->', newCount);
-          setUserVisitNumber(newCount);
-        } catch (e) {
-          console.error('localStorage error:', e);
-          setUserVisitNumber(0);
-        }
-      };
-
-      try {
-        // Add cache-busting timestamp to ensure fresh request on every refresh
-        const timestamp = Date.now();
-        const url = `/.netlify/functions/increment-visits?_t=${timestamp}`;
-
-        console.log('Attempting to increment visit count via API...');
-
-        // POST increments the count and returns the new value
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache',
-          },
-          cache: 'no-store',
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: Failed to increment visit count`);
-        }
-
-        const data = await response.json();
-        const newCount = data.count ?? 0;
-
-        console.log('Visit count incremented to:', newCount);
-
-        // Update with the new incremented count
-        setUserVisitNumber(newCount);
-      } catch (error) {
-        console.warn('API call failed, using localStorage fallback:', error);
-
-        // Fallback to localStorage for local dev
-        incrementLocalVisit();
-      }
-    };
-
-    // Increment on every page load/refresh
-    incrementVisit();
+    if (counted.current) return;
+    counted.current = true;
+    // A missing counter is preferable to a local estimate of site-wide visits.
+    fetch('/.netlify/functions/increment-visits', {
+      method: 'POST',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4500),
+    }).then(async response => {
+      if (!response.ok) return;
+      const data = await response.json();
+      if (Number.isSafeInteger(data.count) && data.count > 0) setUserVisitNumber(data.count);
+    }).catch(() => { /* Keep the journey available offline. */ });
   }, []);
 
   useEffect(() => {
     if (previousLevel.current === currentLevel) return;
     previousLevel.current = currentLevel;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (document.activeElement === document.body) document.getElementById('stage')?.focus({ preventScroll: true });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIsWalking(false);
+      return;
+    }
     setIsWalking(true);
     const stopWalking = window.setTimeout(() => setIsWalking(false), 500);
     return () => window.clearTimeout(stopWalking);
@@ -113,7 +69,8 @@ const Index = () => {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing || event.defaultPrevented) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="slider"]')) return;
       // Preserve vertical scrolling for longer levels and magnified text.
       const stage = document.getElementById('stage');
       if (stage && stage.scrollHeight > stage.clientHeight && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
@@ -121,6 +78,7 @@ const Index = () => {
         stage.scrollBy({ top: event.key === 'ArrowUp' ? -60 : 60 });
         return;
       }
+      if (event.repeat) return;
       if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
         event.preventDefault();
         navigate(1);
